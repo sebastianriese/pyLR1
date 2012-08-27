@@ -2389,20 +2389,21 @@ class Writer(object):
 
         return ded, indices
 
-    def __init__(self, parser_file, lines, trace, deduplicate, python3):
+    def __init__(self, parser_file, lines, trace, deduplicate, python3, version = None):
         self.parser_file = parser_file
         self.lines = lines
         self.trace = trace
         self.deduplicate = deduplicate
         self.python3 = python3
+        self.version = version
 
     def WriteHeader(self, header):
         self.parser_file.write("""# this file was generated automagically by pyLR1
 # do not edit, if you want to modify the parser, adapt the grammar file
-
+__version__ = {0!r}
 import mmap
 
-""")
+""".format(self.version))
 
         for headline in header:
             self.parser_file.write(headline + "\n")
@@ -2633,11 +2634,14 @@ class Lexer(object):
 """ + lextablehelper + """
     tables  = """ + lextablestr + """
 
-    def __init__(self, codefile):
-        code = open(codefile, 'r')
-        self.buffer = mmap.mmap(code.fileno(), 0, access=mmap.ACCESS_READ)
-        self.size = self.buffer.size()
-        code.close()
+    def __init__(self, filelike):
+        try:
+            self.buffer = mmap.mmap(code.fileno(), 0, access=mmap.ACCESS_READ)
+            self.size = self.buffer.size()
+            # FIXME: use proper exception qualifier
+        except:
+            self.buffer = filelike.read()
+            self.size = len(self.buffer)
         self.root = 0
         self.last_token_end = 0
         self.position = 0
